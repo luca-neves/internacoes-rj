@@ -1,0 +1,31 @@
+relationship 5b903afa-11f2-52be-ac14-9624eafefe3b
+	fromColumn: fInternacao.mes
+	toColumn: dCalendario.Data
+
+relationship f2afd69b-0924-580a-bda8-19de0b407452
+	fromColumn: fInternacao.cod_municipio
+	toColumn: dMunicipio.cod_municipio
+
+relationship 3d150015-210b-5142-afe3-3eaa8ea92098
+	fromColumn: fInternacao.cid3
+	toColumn: dDiagnostico.cid3
+
+relationship 1e4d825d-79a2-5456-b1bc-bcd14e20ba6f
+	fromColumn: fInternacao.id_operadora
+	toColumn: dOperadora.id_operadora
+
+relationship db1cb871-a1ee-5b83-8ec8-e58b4f02e5eb
+	fromColumn: fInternacao.id_paciente
+	toColumn: dPaciente.id_paciente
+
+relationship 77a6613a-bf2c-5441-8e72-8b777f50d488
+	fromColumn: fInternacao.id_atendimento
+	toColumn: dAtendimento.id_atendimento
+
+relationship 846ec82d-5f42-5623-bcae-9596547003dd
+	fromColumn: fInternacao.cod_motivo
+	toColumn: dMotivoSaida.cod_motivo
+
+relationship 73fdf82f-bad5-5089-926e-4acfedc037b3
+	fromColumn: fInternacao.id_situacao
+	toColumn: dSituacao.id_situacao

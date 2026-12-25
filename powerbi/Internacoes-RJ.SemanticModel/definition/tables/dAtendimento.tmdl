@@ -1,0 +1,73 @@
+table dAtendimento
+	lineageTag: 1f47241f-0cf4-5859-9931-bfd1f811ea56
+
+	column id_atendimento
+		dataType: int64
+		isHidden
+		lineageTag: a0b84a5b-b31e-50a7-a034-ebac23ba9108
+		summarizeBy: none
+		sourceColumn: id_atendimento
+
+		annotation SummarizationSetBy = User
+
+	column cod_regime
+		dataType: int64
+		isHidden
+		lineageTag: b1c59b86-1b60-5fe9-a859-76f8d550d6a6
+		summarizeBy: none
+		sourceColumn: cod_regime
+
+		annotation SummarizationSetBy = User
+
+	column cod_tipo
+		dataType: int64
+		isHidden
+		lineageTag: 3a60fc98-a0ac-5f35-97b7-ed9828b1b2e4
+		summarizeBy: none
+		sourceColumn: cod_tipo
+
+		annotation SummarizationSetBy = User
+
+	column cod_carater
+		dataType: int64
+		isHidden
+		lineageTag: 06dbc1ea-df62-5483-9792-ad7e093851cc
+		summarizeBy: none
+		sourceColumn: cod_carater
+
+		annotation SummarizationSetBy = User
+
+	column Regime
+		dataType: string
+		lineageTag: e4d572e3-f039-5631-98db-8e927a8be8fa
+		summarizeBy: none
+		sourceColumn: regime
+
+		annotation SummarizationSetBy = User
+
+	column 'Tipo de internação'
+		dataType: string
+		lineageTag: b8577cbe-963c-57d0-8f35-384abfafd357
+		summarizeBy: none
+		sourceColumn: tipo
+
+		annotation SummarizationSetBy = User
+
+	column 'Caráter'
+		dataType: string
+		lineageTag: cdc8e681-fca2-51d8-9512-1147fa662abb
+		summarizeBy: none
+		sourceColumn: carater
+
+		annotation SummarizationSetBy = User
+
+	partition dAtendimento = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\dAtendimento.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"id_atendimento", Int64.Type}, {"cod_regime", Int64.Type}, {"cod_tipo", Int64.Type}, {"cod_carater", Int64.Type}, {"regime", type text}, {"tipo", type text}, {"carater", type text}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

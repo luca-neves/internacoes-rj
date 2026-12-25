@@ -1,0 +1,47 @@
+table dDiagnostico
+	lineageTag: bd5feb30-3bf6-52c4-aba1-ac30c174fde3
+
+	column cid3
+		dataType: string
+		isHidden
+		lineageTag: 2e94fec4-b86b-53e7-abac-ed4fe5aa274a
+		summarizeBy: none
+		sourceColumn: cid3
+
+		annotation SummarizationSetBy = User
+
+	column 'Diagnóstico'
+		dataType: string
+		lineageTag: 46b8fcdf-1eb0-5231-a066-0f4a8602fa54
+		summarizeBy: none
+		sourceColumn: diagnostico
+
+		annotation SummarizationSetBy = User
+
+	column 'Capítulo da CID'
+		dataType: string
+		lineageTag: 58e22d54-4b18-5314-bd84-3ccb937dcf3a
+		summarizeBy: none
+		sourceColumn: capitulo
+
+		annotation SummarizationSetBy = User
+
+	column ordem_capitulo
+		dataType: int64
+		isHidden
+		lineageTag: 1d51d07e-eaa8-5d6f-b910-fbb95d770b50
+		summarizeBy: none
+		sourceColumn: ordem_capitulo
+
+		annotation SummarizationSetBy = User
+
+	partition dDiagnostico = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\dDiagnostico.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"cid3", type text}, {"diagnostico", type text}, {"capitulo", type text}, {"ordem_capitulo", Int64.Type}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,21 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: pt-BR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table _Medidas
+ref table dCalendario
+ref table fInternacao
+ref table dOperadora
+ref table dPaciente
+ref table dMunicipio
+ref table dDiagnostico
+ref table dAtendimento
+ref table dMotivoSaida
+ref table dSituacao
+

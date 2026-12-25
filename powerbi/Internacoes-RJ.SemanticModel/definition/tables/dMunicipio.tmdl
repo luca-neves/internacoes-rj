@@ -1,0 +1,38 @@
+table dMunicipio
+	lineageTag: 839db6bc-5e0b-541c-94c7-967ba6d739f0
+
+	column cod_municipio
+		dataType: string
+		isHidden
+		lineageTag: 9cfd29c8-8c3a-5d46-9286-0aadd836ab67
+		summarizeBy: none
+		sourceColumn: cod_municipio
+
+		annotation SummarizationSetBy = User
+
+	column 'Município'
+		dataType: string
+		lineageTag: 882c28f5-d24f-5243-8cf8-6df343da5514
+		summarizeBy: none
+		sourceColumn: municipio
+
+		annotation SummarizationSetBy = User
+
+	column 'Região'
+		dataType: string
+		lineageTag: 6b79c32c-44b3-55b8-b3c6-b4f344f6b1a2
+		summarizeBy: none
+		sourceColumn: regiao
+
+		annotation SummarizationSetBy = User
+
+	partition dMunicipio = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\dMunicipio.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"cod_municipio", type text}, {"municipio", type text}, {"regiao", type text}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

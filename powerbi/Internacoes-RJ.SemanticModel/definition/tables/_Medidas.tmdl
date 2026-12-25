@@ -1,0 +1,564 @@
+table _Medidas
+	lineageTag: 2fc5058b-b876-5e32-ac85-adcff35ed6e0
+
+	/// Todas as internações publicadas pela ANS, sem exclusão.
+	measure 'Internações' = COUNTROWS(fInternacao)
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: 951d0030-e913-5475-b990-fb98df470647
+
+	/// Mesmo período do ano anterior.
+	measure 'Internações ano anterior' = CALCULATE([Internações], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: #,0
+		displayFolder: Volume
+		lineageTag: a5304777-14a8-51f1-b3ca-5ffc21648a41
+
+	/// Altas, transferências e óbitos em regime hospitalar. Conta parcial, hospital-dia e domiciliar ficam fora.
+	measure 'Saídas hospitalares' = CALCULATE(COUNTROWS(fInternacao), KEEPFILTERS(dSituacao[permanencia_valida] = TRUE()))
+		formatString: #,0
+		displayFolder: Permanência
+		lineageTag: 5ef4e056-fd9d-5c2d-a315-7effd773a49c
+
+	/// Dias somados das saídas hospitalares.
+	measure 'Dias de internação' = CALCULATE(SUM(fInternacao[dias]), KEEPFILTERS(dSituacao[permanencia_valida] = TRUE()))
+		formatString: #,0
+		displayFolder: Permanência
+		lineageTag: 14319d4f-deb3-5786-b608-35b4c5f94b53
+
+	/// Dias que os mesmos pacientes teriam na média do estado para diagnóstico, tipo, caráter e idade.
+	measure 'Dias esperados' = CALCULATE(SUM(fInternacao[dias_esperados]), KEEPFILTERS(dSituacao[permanencia_valida] = TRUE()))
+		formatString: #,0
+		displayFolder: Permanência
+		lineageTag: 65294a6d-10a0-5779-97a4-6bb79c0bfaff
+
+	/// Razão de somas: dias de internação ÷ saídas.
+	measure 'Permanência média' = DIVIDE([Dias de internação], [Saídas hospitalares])
+		formatString: 0.00
+		displayFolder: Permanência
+		lineageTag: 8307b9f2-6d0d-5993-bfb5-2b0a0f055369
+
+	/// Média do estado para pacientes parecidos.
+	measure 'Permanência esperada' = DIVIDE([Dias esperados], [Saídas hospitalares])
+		formatString: 0.00
+		displayFolder: Permanência
+		lineageTag: e8b8a7f8-09c7-545b-8241-95e54a6c6fd0
+
+	/// Observado ÷ esperado: 1,00 é a média do estado. Com menos de 30 saídas fica em branco, porque o acaso domina.
+	measure 'Índice de permanência' = IF([Saídas hospitalares] >= 30, DIVIDE([Dias de internação], [Dias esperados]))
+		formatString: 0.00
+		displayFolder: Permanência
+		lineageTag: 9bc63541-d317-5666-aab9-d88267bf0ecc
+
+	/// Quantos dias a mais (ou a menos) que o esperado.
+	measure 'Dias acima do esperado' = IF([Saídas hospitalares] >= 30, [Dias de internação] - [Dias esperados])
+		formatString: #,0
+		displayFolder: Permanência
+		lineageTag: 45a7fb94-faaf-56bc-8e25-1631ff3ee329
+
+	/// Saídas com ao menos uma diária de UTI.
+	measure 'Saídas com UTI' = CALCULATE([Saídas hospitalares], KEEPFILTERS(fInternacao[dias_uti] > 0))
+		formatString: #,0
+		displayFolder: UTI
+		lineageTag: 12acf80f-12a4-5c13-88d9-1d0a3d08ef2d
+
+	/// Parte das saídas que passou pela UTI.
+	measure '% com UTI' = DIVIDE([Saídas com UTI], [Saídas hospitalares])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: UTI
+		lineageTag: 34652743-7ca5-56ef-90ea-37b6d503dd1e
+
+	/// Permanência total de quem passou pela UTI.
+	measure 'Permanência com UTI' = CALCULATE([Permanência média], KEEPFILTERS(fInternacao[dias_uti] > 0))
+		formatString: 0.0
+		displayFolder: UTI
+		lineageTag: e98d0451-f3a8-5e9b-bd58-620b4e1adff2
+
+	/// Permanência total de quem não passou pela UTI.
+	measure 'Permanência sem UTI' = CALCULATE([Permanência média], KEEPFILTERS(fInternacao[dias_uti] = 0))
+		formatString: 0.0
+		displayFolder: UTI
+		lineageTag: a0769507-87c0-5409-be9e-9fb76290db03
+
+	/// Saídas por óbito.
+	measure 'Óbitos' = CALCULATE([Saídas hospitalares], KEEPFILTERS(dMotivoSaida[Grupo de saída] = "Óbito"))
+		formatString: #,0
+		displayFolder: UTI
+		lineageTag: 4da16c57-5b8b-5de3-a18d-fe6314fa50b4
+
+	/// Óbitos ÷ saídas, sem ajuste por gravidade: não serve para comparar qualidade.
+	measure 'Mortalidade bruta' = DIVIDE([Óbitos], [Saídas hospitalares])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: UTI
+		lineageTag: c69aa9cc-2c26-5c20-81ee-a44d4e9a7d2f
+
+	/// Valor cobrado pelo prestador, sem as contas excluídas na página Qualidade do dado.
+	measure 'Valor cobrado' = CALCULATE(SUM(fInternacao[informado]), KEEPFILTERS(dSituacao[valor_valido] = TRUE()))
+		formatString: R$ #,0
+		displayFolder: Glosa
+		lineageTag: f687126b-4a57-5e53-940c-6dbb37a6b02c
+
+	/// Valor pago pela operadora.
+	measure 'Valor pago' = CALCULATE(SUM(fInternacao[pago]), KEEPFILTERS(dSituacao[valor_valido] = TRUE()))
+		formatString: R$ #,0
+		displayFolder: Glosa
+		lineageTag: 0cbdf904-02c2-5ac4-830f-372778db7cb1
+
+	/// Cobrança recusada pela operadora após análise.
+	measure 'Valor glosado' = CALCULATE(SUM(fInternacao[glosa]), KEEPFILTERS(dSituacao[valor_valido] = TRUE()))
+		formatString: R$ #,0
+		displayFolder: Glosa
+		lineageTag: b6cb7550-1554-59b2-bdf4-82ce1f6d38fe
+
+	/// Valor glosado ÷ valor cobrado.
+	measure 'Taxa de glosa' = DIVIDE([Valor glosado], [Valor cobrado])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Glosa
+		lineageTag: a2e13a20-32d2-5827-90ce-380e22fb7044
+
+	/// Mesmo período do ano anterior.
+	measure 'Taxa de glosa ano anterior' = CALCULATE([Taxa de glosa], SAMEPERIODLASTYEAR(dCalendario[Data]))
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Glosa
+		lineageTag: b82812fe-5aa2-565c-b226-64868a132b54
+
+	/// Valor pago ÷ valor cobrado.
+	measure '% pago' = DIVIDE([Valor pago], [Valor cobrado])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Glosa
+		lineageTag: 21548dd7-9105-57a6-a0cb-1ffa053310c8
+
+	/// Cobrado que a operadora não informou nem como pago nem como glosado.
+	measure 'Valor sem desfecho' = [Valor cobrado] - [Valor pago] - [Valor glosado]
+		formatString: R$ #,0
+		displayFolder: Glosa
+		lineageTag: 56d5cff9-a68b-5a22-b368-6b636e8ae94d
+
+	/// Parte do cobrado sem pagamento nem glosa informados.
+	measure '% sem desfecho' = DIVIDE([Valor sem desfecho], [Valor cobrado])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Glosa
+		lineageTag: bf309957-53d6-5f54-bf94-181b2c93e929
+
+	/// A mesma conta sobre a base como a ANS publica, com os valores impossíveis dentro.
+	measure 'Taxa de glosa sem corte' = DIVIDE(SUM(fInternacao[glosa]), SUM(fInternacao[informado]))
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Qualidade
+		lineageTag: 17ddf4e5-7208-5544-bb5b-de80a0c06f34
+
+	/// Internações fora das contas de valor.
+	measure 'Contas excluídas' = CALCULATE([Internações], KEEPFILTERS(dSituacao[valor_valido] = FALSE()))
+		formatString: #,0
+		displayFolder: Qualidade
+		lineageTag: 7320639e-fe43-5ad1-9788-c3264d18f472
+
+	/// Parte das internações fora das contas de valor.
+	measure '% contas excluídas' = DIVIDE([Contas excluídas], [Internações])
+		formatString: 0.00%
+		displayFolder: Qualidade
+		lineageTag: a679a41c-5e32-56af-b317-c552789ef834
+
+	/// Valor cobrado como a ANS publica.
+	measure 'Valor cobrado bruto' = SUM(fInternacao[informado])
+		formatString: R$ #,0
+		displayFolder: Qualidade
+		lineageTag: 19c3e05b-9137-529d-b33d-519dffa92e8b
+
+	/// O envio do diagnóstico à ANS é opcional por decisão judicial.
+	measure 'Sem diagnóstico' = CALCULATE([Internações], KEEPFILTERS(dDiagnostico[Diagnóstico] = "Não informado"))
+		formatString: #,0
+		displayFolder: Qualidade
+		lineageTag: fc70c210-185c-5be0-88ab-9ad7f8164767
+
+	/// Parte das internações sem CID.
+	measure '% sem diagnóstico' = DIVIDE([Sem diagnóstico], [Internações])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Qualidade
+		lineageTag: 4ea4b17c-804b-5d8a-88dc-4f90a59c4ab1
+
+	/// Laranja acima do esperado, verde abaixo.
+	measure 'Cor do desvio' = IF([Dias acima do esperado] > 0, "#C2571A", "#00839B")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 0180aa7a-4370-5998-af05-dff077475bb9
+
+	/// Fundo da matriz: distância da média do estado.
+	measure 'Cor do índice' = VAR _i = [Índice de permanência] RETURN SWITCH(TRUE(), ISBLANK(_i), "#FFFFFF", _i >= 1.3, "#F0BFA3", _i >= 1.1, "#F8E0D2", _i <= 0.7, "#A5D3D7", _i <= 0.9, "#D5EBED", "#FFFFFF")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 62bd28e1-d51a-51af-853b-25ab6fd5976d
+
+	/// Começo do eixo do gráfico de municípios: 36% de folga, para o rótulo caber fora da barra em qualquer filtro.
+	measure 'Eixo do desvio mínimo' = VAR _desvios = ADDCOLUMNS(VALUES(dMunicipio[Município]), "@dias", [Dias acima do esperado]) VAR _max = MAX(MAXX(_desvios, [@dias]), 0) VAR _min = MIN(MINX(_desvios, [@dias]), 0) VAR _folga = 0.36 * (_max - _min) RETURN IF(_min < 0, _min - _folga, 0)
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 16568b73-b070-5c4e-98ed-39af4fc89c2b
+
+	/// Fim do eixo do gráfico de municípios, com a mesma folga.
+	measure 'Eixo do desvio máximo' = VAR _desvios = ADDCOLUMNS(VALUES(dMunicipio[Município]), "@dias", [Dias acima do esperado]) VAR _max = MAX(MAXX(_desvios, [@dias]), 0) VAR _min = MIN(MINX(_desvios, [@dias]), 0) VAR _folga = 0.36 * (_max - _min) RETURN IF(_max > 0, _max + _folga, 0)
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 5b37ff95-dc5a-5e3e-9278-da8455e5d0ae
+
+	/// Internações em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Internações' = "2024: " & FORMAT(CALCULATE([Internações], dCalendario[Ano] = 2024), "#,0", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Internações], dCalendario[Ano] = 2025), "#,0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 2c7fab51-f43b-5003-9692-231c33b8f9fb
+
+	/// Valor cobrado em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Valor cobrado' = "2024: " & "R$ " & FORMAT(CALCULATE([Valor cobrado], dCalendario[Ano] = 2024) / 1000000, "#,0", "pt-BR") & " mi" & "  ·  " & "2025: " & "R$ " & FORMAT(CALCULATE([Valor cobrado], dCalendario[Ano] = 2025) / 1000000, "#,0", "pt-BR") & " mi"
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 0874c25c-00d0-59fc-9584-6a6edf89f24f
+
+	/// Taxa de glosa em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Taxa de glosa' = "2024: " & FORMAT(CALCULATE([Taxa de glosa], dCalendario[Ano] = 2024), "0.0%", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Taxa de glosa], dCalendario[Ano] = 2025), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 4b287216-2ad2-58dc-9934-dced4c5a7864
+
+	/// Permanência média em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Permanência média' = "2024: " & FORMAT(CALCULATE([Permanência média], dCalendario[Ano] = 2024), "0.00", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Permanência média], dCalendario[Ano] = 2025), "0.00", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: e9bad163-231f-5ff5-8800-26dc5be39a2a
+
+	/// % com UTI em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · % com UTI' = "2024: " & FORMAT(CALCULATE([% com UTI], dCalendario[Ano] = 2024), "0.0%", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([% com UTI], dCalendario[Ano] = 2025), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 7ff7fab7-77cf-5069-8759-331fa44c7078
+
+	/// Saídas hospitalares em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Saídas hospitalares' = "2024: " & FORMAT(CALCULATE([Saídas hospitalares], dCalendario[Ano] = 2024), "#,0", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Saídas hospitalares], dCalendario[Ano] = 2025), "#,0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 2d69655f-79c8-50ac-bdcc-683c227669d3
+
+	/// Permanência esperada em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Permanência esperada' = "2024: " & FORMAT(CALCULATE([Permanência esperada], dCalendario[Ano] = 2024), "0.00", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Permanência esperada], dCalendario[Ano] = 2025), "0.00", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 9e01fa5a-f62d-5c30-bd66-dfcfb160ab1f
+
+	/// Índice de permanência em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Índice de permanência' = "2024: " & FORMAT(CALCULATE([Índice de permanência], dCalendario[Ano] = 2024), "0.00", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Índice de permanência], dCalendario[Ano] = 2025), "0.00", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 3d5b7f18-a854-56dc-911f-e5af8e21a9aa
+
+	/// Dias acima do esperado em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Dias acima do esperado' = "2024: " & FORMAT(CALCULATE([Dias acima do esperado], dCalendario[Ano] = 2024), "#,0", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Dias acima do esperado], dCalendario[Ano] = 2025), "#,0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 17c99a7f-ecb4-5d9a-891e-6a4ad6091a28
+
+	/// Valor pago em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Valor pago' = "2024: " & "R$ " & FORMAT(CALCULATE([Valor pago], dCalendario[Ano] = 2024) / 1000000, "#,0", "pt-BR") & " mi" & "  ·  " & "2025: " & "R$ " & FORMAT(CALCULATE([Valor pago], dCalendario[Ano] = 2025) / 1000000, "#,0", "pt-BR") & " mi"
+		isHidden
+		displayFolder: Formatação
+		lineageTag: d5ea8b96-3e2b-550c-9ffd-570fbadc6de5
+
+	/// Valor glosado em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Valor glosado' = "2024: " & "R$ " & FORMAT(CALCULATE([Valor glosado], dCalendario[Ano] = 2024) / 1000000, "#,0", "pt-BR") & " mi" & "  ·  " & "2025: " & "R$ " & FORMAT(CALCULATE([Valor glosado], dCalendario[Ano] = 2025) / 1000000, "#,0", "pt-BR") & " mi"
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 59f72da8-a850-5773-893a-d1db63fbd878
+
+	/// % sem desfecho em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · % sem desfecho' = "2024: " & FORMAT(CALCULATE([% sem desfecho], dCalendario[Ano] = 2024), "0.0%", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([% sem desfecho], dCalendario[Ano] = 2025), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 8bc5e8cd-f888-5679-9960-6b61dc903e4f
+
+	/// Saídas com UTI em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Saídas com UTI' = "2024: " & FORMAT(CALCULATE([Saídas com UTI], dCalendario[Ano] = 2024), "#,0", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Saídas com UTI], dCalendario[Ano] = 2025), "#,0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 57c248f8-b635-5d3b-9f0b-364c558d9c1e
+
+	/// Permanência com UTI em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Permanência com UTI' = "2024: " & FORMAT(CALCULATE([Permanência com UTI], dCalendario[Ano] = 2024), "0.0", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Permanência com UTI], dCalendario[Ano] = 2025), "0.0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 5942013d-afb0-5bf4-a5a3-13f57d64fc73
+
+	/// Permanência sem UTI em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Permanência sem UTI' = "2024: " & FORMAT(CALCULATE([Permanência sem UTI], dCalendario[Ano] = 2024), "0.0", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Permanência sem UTI], dCalendario[Ano] = 2025), "0.0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 7222ca2d-a67c-53f8-af2d-d28e9a38055c
+
+	/// Mortalidade bruta em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Mortalidade bruta' = "2024: " & FORMAT(CALCULATE([Mortalidade bruta], dCalendario[Ano] = 2024), "0.0%", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Mortalidade bruta], dCalendario[Ano] = 2025), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: ab1fa779-0077-5e4e-9b16-1a9a84c81466
+
+	/// Contas excluídas em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Contas excluídas' = "2024: " & FORMAT(CALCULATE([Contas excluídas], dCalendario[Ano] = 2024), "#,0", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Contas excluídas], dCalendario[Ano] = 2025), "#,0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 88402761-9dc8-5a7f-8514-e5ab316c604e
+
+	/// % contas excluídas em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · % contas excluídas' = "2024: " & FORMAT(CALCULATE([% contas excluídas], dCalendario[Ano] = 2024), "0.00%", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([% contas excluídas], dCalendario[Ano] = 2025), "0.00%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: d876c663-d728-5c17-afa9-6a06f39dfa95
+
+	/// Taxa de glosa sem corte em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Taxa de glosa sem corte' = "2024: " & FORMAT(CALCULATE([Taxa de glosa sem corte], dCalendario[Ano] = 2024), "0.0%", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([Taxa de glosa sem corte], dCalendario[Ano] = 2025), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: cbdbec67-6a13-5b00-b81e-49603a279b6f
+
+	/// % sem diagnóstico em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · % sem diagnóstico' = "2024: " & FORMAT(CALCULATE([% sem diagnóstico], dCalendario[Ano] = 2024), "0.0%", "pt-BR") & "  ·  " & "2025: " & FORMAT(CALCULATE([% sem diagnóstico], dCalendario[Ano] = 2025), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 1301b224-1540-5eb9-8e14-78e770b59db3
+
+	/// Fim do eixo: 45% além da maior barra, para o rótulo caber fora dela em qualquer filtro.
+	measure 'Eixo das modalidades' = 1.45 * MAXX(VALUES(dOperadora[Modalidade]), [Internações])
+		isHidden
+		displayFolder: Formatação
+		lineageTag: fa2bbea2-0449-5cb4-a40c-c0a3cd77dfe9
+
+	/// Fim do eixo: 45% além da maior barra, para o rótulo caber fora dela em qualquer filtro.
+	measure 'Eixo da situação do valor' = 1.45 * MAXX(VALUES(dSituacao[Situação do valor]), [Internações])
+		isHidden
+		displayFolder: Formatação
+		lineageTag: ae2939c4-2a49-5f35-9960-f35642e62c99
+
+	/// Pares de município e diagnóstico com 30 ou mais saídas e permanência acima da esperada. Sem CID não entra.
+	measure 'Focos' = COUNTROWS(FILTER(ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(fInternacao, dMunicipio[Município], dDiagnostico[Diagnóstico]), KEEPFILTERS(dDiagnostico[Diagnóstico] <> "Não informado")), "@dias", [Dias acima do esperado]), [@dias] > 0))
+		formatString: #,0
+		displayFolder: Prioridades
+		lineageTag: 1bde20b5-7276-5718-bc63-73591d548c44
+
+	/// Soma dos dias acima do esperado só nos focos. Não desconta quem ficou abaixo.
+	measure 'Dias a mais' = SUMX(FILTER(ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(fInternacao, dMunicipio[Município], dDiagnostico[Diagnóstico]), KEEPFILTERS(dDiagnostico[Diagnóstico] <> "Não informado")), "@dias", [Dias acima do esperado]), [@dias] > 0), [@dias])
+		formatString: #,0
+		displayFolder: Prioridades
+		lineageTag: f0ddf3b2-d270-5545-be5a-682c931a804b
+
+	/// Quanto dos dias a mais está nos 10 maiores focos.
+	measure '% nos 10 maiores focos' = VAR _focos = FILTER(ADDCOLUMNS(CALCULATETABLE(SUMMARIZE(fInternacao, dMunicipio[Município], dDiagnostico[Diagnóstico]), KEEPFILTERS(dDiagnostico[Diagnóstico] <> "Não informado")), "@dias", [Dias acima do esperado]), [@dias] > 0) RETURN DIVIDE(SUMX(TOPN(10, _focos, [@dias], DESC), [@dias]), SUMX(_focos, [@dias]))
+		formatString: 0.0%
+		displayFolder: Prioridades
+		lineageTag: bb5ad183-c1a0-5720-9fab-c8a8b0a7fd39
+
+	/// Índice 1,00: a média do estado.
+	measure 'Linha do esperado' = 1
+		formatString: 0.00
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 2bea7c3e-6951-584d-8939-6902e07c5417
+
+	/// Cor do município no gráfico de dispersão.
+	measure 'Cor do ponto' = IF([Índice de permanência] > 1, "#C2571A", "#00839B")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 85434408-8dc6-5c04-b48c-cc7c6450f7ae
+
+	/// Focos em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Focos' = "2024: " & FORMAT(CALCULATE([Focos], dCalendario[Ano] = 2024), "#,0", "pt-BR") & "  ·  2025: " & FORMAT(CALCULATE([Focos], dCalendario[Ano] = 2025), "#,0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 59b7ad40-7204-52df-93f3-94b3aca896f7
+
+	/// Quanto Focos mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Focos' = VAR _a = CALCULATE([Focos], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Focos], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 19fad96d-fe8d-54d7-a778-402c8a59db10
+
+	/// Dias a mais em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · Dias a mais' = "2024: " & FORMAT(CALCULATE([Dias a mais], dCalendario[Ano] = 2024), "#,0", "pt-BR") & "  ·  2025: " & FORMAT(CALCULATE([Dias a mais], dCalendario[Ano] = 2025), "#,0", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 02eae24c-a89e-5a4a-882e-c89f87777c8a
+
+	/// Quanto Dias a mais mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Dias a mais' = VAR _a = CALCULATE([Dias a mais], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Dias a mais], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 00f0b8b3-e7df-5848-9cb6-52cd746147f0
+
+	/// % nos 10 maiores focos em 2024 e em 2025, lado a lado sob o indicador. Ignora o filtro de ano e respeita os outros.
+	measure 'Anos · % nos 10 maiores focos' = "2024: " & FORMAT(CALCULATE([% nos 10 maiores focos], dCalendario[Ano] = 2024), "0.0%", "pt-BR") & "  ·  2025: " & FORMAT(CALCULATE([% nos 10 maiores focos], dCalendario[Ano] = 2025), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: ca792dc9-0a6c-5ab7-9c0b-6a47bf65dd16
+
+	/// Quanto % nos 10 maiores focos mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · % nos 10 maiores focos' = VAR _a = CALCULATE([% nos 10 maiores focos], dCalendario[Ano] = 2024) VAR _b = CALCULATE([% nos 10 maiores focos], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: d61aec52-3420-55fb-8e48-f976bfcdae40
+
+	/// Quanto Índice de permanência mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Índice de permanência' = VAR _a = CALCULATE([Índice de permanência], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Índice de permanência], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a), "0.00", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 3d3eef43-72a3-5e4e-aa9e-c7e0d14300a7
+
+	/// Quanto Saídas hospitalares mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Saídas hospitalares' = VAR _a = CALCULATE([Saídas hospitalares], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Saídas hospitalares], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 1bc7267b-a6ce-5e92-b989-92b2f911cb73
+
+	/// Quanto Internações mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Internações' = VAR _a = CALCULATE([Internações], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Internações], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: c51c275b-a849-5292-abe1-10ee2b39ebcc
+
+	/// Quanto Valor cobrado mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Valor cobrado' = VAR _a = CALCULATE([Valor cobrado], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Valor cobrado], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 167df67f-5145-53db-9353-99e92a0c3904
+
+	/// Quanto Taxa de glosa mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Taxa de glosa' = VAR _a = CALCULATE([Taxa de glosa], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Taxa de glosa], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 295368c7-02fe-55e3-a3ed-27fd449e5774
+
+	/// Quanto Permanência média mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Permanência média' = VAR _a = CALCULATE([Permanência média], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Permanência média], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: d202dc8f-c72e-5caa-8f5e-1a369daec5a5
+
+	/// Quanto % com UTI mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · % com UTI' = VAR _a = CALCULATE([% com UTI], dCalendario[Ano] = 2024) VAR _b = CALCULATE([% com UTI], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 9a8b7b4d-7dc8-57c6-a4b0-ec3d3a78f1a8
+
+	/// Quanto Permanência esperada mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Permanência esperada' = VAR _a = CALCULATE([Permanência esperada], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Permanência esperada], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: ad8ac48c-1c90-5565-8de5-517a146c7f62
+
+	/// Quanto Dias acima do esperado mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Dias acima do esperado' = VAR _a = CALCULATE([Dias acima do esperado], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Dias acima do esperado], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a), "#,0", "pt-BR") & " dias" RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 9472282a-2d50-55d8-81c0-46249a8af6d2
+
+	/// Quanto Valor pago mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Valor pago' = VAR _a = CALCULATE([Valor pago], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Valor pago], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 0b88df50-a223-5256-be0e-7abae50cd486
+
+	/// Quanto Valor glosado mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Valor glosado' = VAR _a = CALCULATE([Valor glosado], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Valor glosado], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: a4c3296d-5903-50c4-94c6-789d03443fdd
+
+	/// Quanto % sem desfecho mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · % sem desfecho' = VAR _a = CALCULATE([% sem desfecho], dCalendario[Ano] = 2024) VAR _b = CALCULATE([% sem desfecho], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: fe24d465-be91-53dd-9849-8257bfbac896
+
+	/// Quanto Saídas com UTI mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Saídas com UTI' = VAR _a = CALCULATE([Saídas com UTI], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Saídas com UTI], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 1dadcc9d-4fb0-52fd-9865-4139d237043e
+
+	/// Quanto Permanência com UTI mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Permanência com UTI' = VAR _a = CALCULATE([Permanência com UTI], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Permanência com UTI], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 85979b6b-a12e-5edc-9970-3ca99b3a687e
+
+	/// Quanto Permanência sem UTI mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Permanência sem UTI' = VAR _a = CALCULATE([Permanência sem UTI], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Permanência sem UTI], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 83719427-3774-5b71-9890-c07c53911a64
+
+	/// Quanto Mortalidade bruta mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Mortalidade bruta' = VAR _a = CALCULATE([Mortalidade bruta], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Mortalidade bruta], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 4c9d9722-bd38-5162-b68e-c3350c873e83
+
+	/// Quanto Contas excluídas mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Contas excluídas' = VAR _a = CALCULATE([Contas excluídas], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Contas excluídas], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(DIVIDE(_b, _a) - 1), "0.0%", "pt-BR") RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 8dd50a56-ba60-5f77-97c9-86047051aee8
+
+	/// Quanto % contas excluídas mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · % contas excluídas' = VAR _a = CALCULATE([% contas excluídas], dCalendario[Ano] = 2024) VAR _b = CALCULATE([% contas excluídas], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: ef358c02-e0d8-5caa-b832-e41248fee8d3
+
+	/// Quanto Taxa de glosa sem corte mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · Taxa de glosa sem corte' = VAR _a = CALCULATE([Taxa de glosa sem corte], dCalendario[Ano] = 2024) VAR _b = CALCULATE([Taxa de glosa sem corte], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 4eda1df2-7353-558c-ac73-d3962c2b602b
+
+	/// Quanto % sem diagnóstico mudou de 2024 para 2025. Ignora o filtro de ano e respeita os outros.
+	measure 'Variação · % sem diagnóstico' = VAR _a = CALCULATE([% sem diagnóstico], dCalendario[Ano] = 2024) VAR _b = CALCULATE([% sem diagnóstico], dCalendario[Ano] = 2025) VAR _dif = FORMAT(ABS(_b - _a) * 100, "0.0", "pt-BR") & " p.p." RETURN IF(NOT ISBLANK(_a) && NOT ISBLANK(_b), IF(_dif IN {"0,0%", "0,0 p.p.", "0,00"}, "Estável sobre 2024", IF(_b >= _a, "▲ ", "▼ ") & _dif & " sobre 2024"))
+		isHidden
+		displayFolder: Formatação
+		lineageTag: e0ab531e-ebde-5883-9c41-5f7c759f8f99
+
+	/// Internações do estado, para comparar com o município escolhido.
+	measure 'Estado · Internações' = FORMAT(DIVIDE([Internações], CALCULATE([Internações], REMOVEFILTERS(dMunicipio))), "0.0%", "pt-BR") & " do estado"
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 3ebc42a0-9f56-57e6-a0de-5f94c3fa5ebe
+
+	/// Valor cobrado do estado, para comparar com o município escolhido.
+	measure 'Estado · Valor cobrado' = FORMAT(DIVIDE([Valor cobrado], CALCULATE([Valor cobrado], REMOVEFILTERS(dMunicipio))), "0.0%", "pt-BR") & " do estado"
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 5f113250-cb03-5911-99d9-1ff2eb73cc60
+
+	/// Taxa de glosa do estado, para comparar com o município escolhido.
+	measure 'Estado · Taxa de glosa' = "Estado: " & FORMAT(CALCULATE([Taxa de glosa], REMOVEFILTERS(dMunicipio)), "0.0%", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 298a280a-c8ed-5322-9bcb-ca82887c14fc
+
+	/// Permanência média do estado, para comparar com o município escolhido.
+	measure 'Estado · Permanência média' = "Estado: " & FORMAT(CALCULATE([Permanência média], REMOVEFILTERS(dMunicipio)), "0.00", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: b6f4f17b-8f03-5f5d-aec8-5ddfd249c00d
+
+	/// Índice de permanência do estado, para comparar com o município escolhido.
+	measure 'Estado · Índice de permanência' = "Estado: " & FORMAT(CALCULATE([Índice de permanência], REMOVEFILTERS(dMunicipio)), "0.00", "pt-BR")
+		isHidden
+		displayFolder: Formatação
+		lineageTag: 4f75f614-a219-55ee-a16c-96a25b405cca
+
+	column vazio
+		dataType: string
+		isHidden
+		lineageTag: f0d33949-759f-5539-bb61-29eb7f554f8c
+		summarizeBy: none
+		sourceColumn: vazio
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Medidas = m
+		mode: import
+		source = #table(type table [vazio = text], {})
+
+	annotation PBI_ResultType = Table

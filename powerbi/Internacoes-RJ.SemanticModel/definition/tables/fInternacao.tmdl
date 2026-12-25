@@ -1,0 +1,140 @@
+table fInternacao
+	lineageTag: ffe72296-f6cf-5965-8ba6-02dd5c608895
+
+	column mes
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: c2adeb2d-1e09-52bd-9071-075394fc599e
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation SummarizationSetBy = User
+
+	column cod_municipio
+		dataType: string
+		isHidden
+		lineageTag: 7108a0e4-3ef6-59da-b1ab-72983eab9313
+		summarizeBy: none
+		sourceColumn: cod_municipio
+
+		annotation SummarizationSetBy = User
+
+	column cid3
+		dataType: string
+		isHidden
+		lineageTag: 022dc972-df1e-5d54-882d-1c13100c19ed
+		summarizeBy: none
+		sourceColumn: cid3
+
+		annotation SummarizationSetBy = User
+
+	column id_operadora
+		dataType: int64
+		isHidden
+		lineageTag: 58e618d3-34ae-5fb2-810e-210afb129c08
+		summarizeBy: none
+		sourceColumn: id_operadora
+
+		annotation SummarizationSetBy = User
+
+	column id_paciente
+		dataType: int64
+		isHidden
+		lineageTag: 3a4f2c5b-457c-5a2a-82f8-ed1fd9f3a636
+		summarizeBy: none
+		sourceColumn: id_paciente
+
+		annotation SummarizationSetBy = User
+
+	column id_atendimento
+		dataType: int64
+		isHidden
+		lineageTag: d40ed00b-2782-5df2-b678-80e1a8880f82
+		summarizeBy: none
+		sourceColumn: id_atendimento
+
+		annotation SummarizationSetBy = User
+
+	column cod_motivo
+		dataType: int64
+		isHidden
+		lineageTag: 8f8743ba-e14a-523a-86aa-1d05f447987d
+		summarizeBy: none
+		sourceColumn: cod_motivo
+
+		annotation SummarizationSetBy = User
+
+	column id_situacao
+		dataType: int64
+		isHidden
+		lineageTag: 6eb34c13-397e-51b9-bc7e-103e069061b7
+		summarizeBy: none
+		sourceColumn: id_situacao
+
+		annotation SummarizationSetBy = User
+
+	column dias
+		dataType: int64
+		isHidden
+		lineageTag: 9fa73a7f-7634-56fc-a956-e7a4f3733458
+		summarizeBy: none
+		sourceColumn: dias
+
+		annotation SummarizationSetBy = User
+
+	column dias_esperados
+		dataType: double
+		isHidden
+		lineageTag: 202fb605-8e46-588a-9d24-955882a2bbec
+		summarizeBy: none
+		sourceColumn: dias_esperados
+
+		annotation SummarizationSetBy = User
+
+	column dias_uti
+		dataType: int64
+		isHidden
+		lineageTag: 431f292a-e3f6-5449-ac4c-675dbe775b8d
+		summarizeBy: none
+		sourceColumn: dias_uti
+
+		annotation SummarizationSetBy = User
+
+	column informado
+		dataType: decimal
+		isHidden
+		lineageTag: ffbba061-c797-55cf-889c-0d9a32c88aa6
+		summarizeBy: none
+		sourceColumn: informado
+
+		annotation SummarizationSetBy = User
+
+	column pago
+		dataType: decimal
+		isHidden
+		lineageTag: 227e013b-5fc7-5a7e-866b-0863b33f3bb9
+		summarizeBy: none
+		sourceColumn: pago
+
+		annotation SummarizationSetBy = User
+
+	column glosa
+		dataType: decimal
+		isHidden
+		lineageTag: 7ba98910-2525-527f-812b-9daa922871a9
+		summarizeBy: none
+		sourceColumn: glosa
+
+		annotation SummarizationSetBy = User
+
+	partition fInternacao = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\fInternacao.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"mes", type date}, {"cod_municipio", type text}, {"cid3", type text}, {"id_operadora", Int64.Type}, {"id_paciente", Int64.Type}, {"id_atendimento", Int64.Type}, {"cod_motivo", Int64.Type}, {"id_situacao", Int64.Type}, {"dias", Int64.Type}, {"dias_esperados", type number}, {"dias_uti", Int64.Type}, {"informado", Currency.Type}, {"pago", Currency.Type}, {"glosa", Currency.Type}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

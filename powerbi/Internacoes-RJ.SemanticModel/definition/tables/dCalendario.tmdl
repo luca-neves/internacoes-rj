@@ -1,0 +1,76 @@
+/// Calendário contínuo de 2024 e 2025. A fonte só informa o mês: toda internação cai no dia 1.
+table dCalendario
+	lineageTag: 5b2d1ed6-4226-5ab5-b647-c22cae37dfc7
+	dataCategory: Time
+
+	column Data
+		dataType: dateTime
+		isKey
+		formatString: mmm/yy
+		lineageTag: 079c2773-cb58-585f-9e96-c78044ff501d
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation SummarizationSetBy = User
+
+	column Ano
+		dataType: int64
+		lineageTag: 81c03701-99e2-5128-baa0-142f3c82ecb4
+		summarizeBy: none
+		sourceColumn: ano
+
+		annotation SummarizationSetBy = User
+
+	column 'Mês'
+		dataType: string
+		lineageTag: 9159cf9f-3a81-5733-b0fe-f51729c47a59
+		summarizeBy: none
+		sourceColumn: mes
+		sortByColumn: ordem_mes
+
+		annotation SummarizationSetBy = User
+
+	column ordem_mes
+		dataType: int64
+		isHidden
+		lineageTag: d6269c9e-3d64-5c40-a524-c2b5ff7d6146
+		summarizeBy: none
+		sourceColumn: ordem_mes
+
+		annotation SummarizationSetBy = User
+
+	/// Mês sem o ano, para pôr 2024 e 2025 na mesma linha do tempo.
+	column 'Mês do ano'
+		dataType: string
+		lineageTag: 3f0c5b0e-6a0e-5b77-9a55-1f3f6f1f7a01
+		summarizeBy: none
+		sourceColumn: mes_do_ano
+		sortByColumn: numero_mes
+
+		annotation SummarizationSetBy = User
+
+	column numero_mes
+		dataType: int64
+		isHidden
+		lineageTag: 3f0c5b0e-6a0e-5b77-9a55-1f3f6f1f7a02
+		summarizeBy: none
+		sourceColumn: numero_mes
+
+		annotation SummarizationSetBy = User
+
+	partition dCalendario = m
+		mode: import
+		source =
+				let
+				    Dias = List.Dates(#date(2024, 1, 1), 731, #duration(1, 0, 0, 0)),
+				    Base = Table.FromList(Dias, Splitter.SplitByNothing(), {"data"}),
+				    Ano = Table.AddColumn(Base, "ano", each Date.Year([data])),
+				    Mes = Table.AddColumn(Ano, "mes", each Date.ToText([data], "MMM/yy", "pt-BR")),
+				    Ordem = Table.AddColumn(Mes, "ordem_mes", each Date.Year([data]) * 100 + Date.Month([data])),
+				    Curto = Table.AddColumn(Ordem, "mes_do_ano", each Date.ToText([data], "MMM", "pt-BR")),
+				    Numero = Table.AddColumn(Curto, "numero_mes", each Date.Month([data])),
+				    Tipos = Table.TransformColumnTypes(Numero, {{"mes_do_ano", type text}, {"numero_mes", Int64.Type}, {"data", type date}, {"ano", Int64.Type}, {"mes", type text}, {"ordem_mes", Int64.Type}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

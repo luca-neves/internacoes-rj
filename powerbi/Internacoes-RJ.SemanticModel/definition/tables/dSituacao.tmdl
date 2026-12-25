@@ -1,0 +1,56 @@
+table dSituacao
+	lineageTag: 79d6632f-ca6c-54e0-8dbf-14c1ad16aa18
+
+	column id_situacao
+		dataType: int64
+		isHidden
+		lineageTag: 393020d8-5f66-5f8d-8678-fd1a4ac6ee7b
+		summarizeBy: none
+		sourceColumn: id_situacao
+
+		annotation SummarizationSetBy = User
+
+	column 'Situação do valor'
+		dataType: string
+		lineageTag: 5820f365-1620-5cf8-9056-62c7a831eec7
+		summarizeBy: none
+		sourceColumn: situacao_valor
+
+		annotation SummarizationSetBy = User
+
+	column 'Situação da permanência'
+		dataType: string
+		lineageTag: 966b321d-f8b3-5522-aa46-139ba9f9e759
+		summarizeBy: none
+		sourceColumn: situacao_permanencia
+
+		annotation SummarizationSetBy = User
+
+	column valor_valido
+		dataType: boolean
+		isHidden
+		lineageTag: 084bd057-81e0-586e-aa72-2d99534ab074
+		summarizeBy: none
+		sourceColumn: valor_valido
+
+		annotation SummarizationSetBy = User
+
+	column permanencia_valida
+		dataType: boolean
+		isHidden
+		lineageTag: c7f9ce98-1116-5682-9b56-751c6e90317a
+		summarizeBy: none
+		sourceColumn: permanencia_valida
+
+		annotation SummarizationSetBy = User
+
+	partition dSituacao = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\dSituacao.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"id_situacao", Int64.Type}, {"situacao_valor", type text}, {"situacao_permanencia", type text}, {"valor_valido", type logical}, {"permanencia_valida", type logical}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

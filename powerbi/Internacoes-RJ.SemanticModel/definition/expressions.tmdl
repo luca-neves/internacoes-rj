@@ -1,0 +1,5 @@
+/// Pasta dos arquivos .parquet do modelo. Mude aqui ao clonar o repositório em outro lugar.
+expression PastaDados = "C:\internacoes-rj\dados\modelo" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: eb5cd0ae-6946-570d-93a2-14ef7ed46101
+
+	annotation PBI_ResultType = Text

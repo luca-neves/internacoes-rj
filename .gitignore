@@ -1,0 +1,9 @@
+dados/bruto/
+dados/csv/
+dados/referencia/tuss_demais.xlsx
+dados/referencia/dicionario.txt
+*.duckdb
+__pycache__/
+.venv/
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

@@ -1,0 +1,48 @@
+table dPaciente
+	lineageTag: 39901294-b845-5d09-b60c-a407d6911207
+
+	column id_paciente
+		dataType: int64
+		isHidden
+		lineageTag: aa58633b-3ab8-5f11-9986-0ce368305c8e
+		summarizeBy: none
+		sourceColumn: id_paciente
+
+		annotation SummarizationSetBy = User
+
+	column 'Faixa etária'
+		dataType: string
+		lineageTag: fdf2169d-9f88-57c0-8027-cf48465c26fe
+		summarizeBy: none
+		sourceColumn: faixa_etaria
+		sortByColumn: ordem_faixa
+
+		annotation SummarizationSetBy = User
+
+	column Sexo
+		dataType: string
+		lineageTag: b1734466-4a48-577d-9b7f-8b2aadf261ec
+		summarizeBy: none
+		sourceColumn: sexo
+
+		annotation SummarizationSetBy = User
+
+	column ordem_faixa
+		dataType: int64
+		isHidden
+		lineageTag: ebbb00fe-24ad-5f2a-842d-34c0d0525fe0
+		summarizeBy: none
+		sourceColumn: ordem_faixa
+
+		annotation SummarizationSetBy = User
+
+	partition dPaciente = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\dPaciente.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"id_paciente", Int64.Type}, {"faixa_etaria", type text}, {"sexo", type text}, {"ordem_faixa", Int64.Type}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

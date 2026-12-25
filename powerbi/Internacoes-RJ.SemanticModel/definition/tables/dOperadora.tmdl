@@ -1,0 +1,38 @@
+table dOperadora
+	lineageTag: b89fe312-ebbb-59aa-bbe5-9cb210e27fb3
+
+	column id_operadora
+		dataType: int64
+		isHidden
+		lineageTag: 1254b9f0-fb37-52a2-932a-475d79fcb51e
+		summarizeBy: none
+		sourceColumn: id_operadora
+
+		annotation SummarizationSetBy = User
+
+	column Modalidade
+		dataType: string
+		lineageTag: 16da226c-0601-51f7-bc35-1f61bde05dd9
+		summarizeBy: none
+		sourceColumn: modalidade
+
+		annotation SummarizationSetBy = User
+
+	column Porte
+		dataType: string
+		lineageTag: 864b9102-c264-51ed-b350-cbf3f1c0a414
+		summarizeBy: none
+		sourceColumn: porte
+
+		annotation SummarizationSetBy = User
+
+	partition dOperadora = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\dOperadora.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"id_operadora", Int64.Type}, {"modalidade", type text}, {"porte", type text}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

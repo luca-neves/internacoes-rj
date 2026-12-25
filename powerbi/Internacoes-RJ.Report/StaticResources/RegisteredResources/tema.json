@@ -1,0 +1,65 @@
+{
+  "name": "Internacoes RJ",
+  "dataColors": [
+    "#00839B",
+    "#C2571A",
+    "#7F8E8C",
+    "#A5D3D7",
+    "#F0BFA3",
+    "#16302F",
+    "#B9C4C2",
+    "#4C9FA8"
+  ],
+  "foreground": "#16302F",
+  "background": "#FFFFFF",
+  "tableAccent": "#00839B",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#16302F"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#16302F"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 26,
+      "color": "#16302F"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "visualHeader": [
+          {
+            "show": false
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+table dMotivoSaida
+	lineageTag: 7d766127-1d3c-5d49-92d4-ecc9d9902530
+
+	column cod_motivo
+		dataType: int64
+		isHidden
+		lineageTag: 471bbafd-8ef2-5d59-a4b1-cf781660fceb
+		summarizeBy: none
+		sourceColumn: cod_motivo
+
+		annotation SummarizationSetBy = User
+
+	column 'Motivo de saída'
+		dataType: string
+		lineageTag: 0decbbad-5bff-54e1-894d-7e817605d575
+		summarizeBy: none
+		sourceColumn: motivo
+
+		annotation SummarizationSetBy = User
+
+	column 'Grupo de saída'
+		dataType: string
+		lineageTag: 8ddee3bf-1c18-54c2-982f-da29ff805115
+		summarizeBy: none
+		sourceColumn: grupo_saida
+
+		annotation SummarizationSetBy = User
+
+	partition dMotivoSaida = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "\dMotivoSaida.parquet")),
+				    Tipos = Table.TransformColumnTypes(Fonte, {{"cod_motivo", Int64.Type}, {"motivo", type text}, {"grupo_saida", type text}})
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
